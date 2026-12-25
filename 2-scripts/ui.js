@@ -37,6 +37,23 @@
  popup=function(t){
   var h=basePopup(t),mark='</b><br>'+esc(t.addr);
   return h.indexOf(mark)>=0?h.replace(mark,mark+'<br>'+truckLine(t)):h+'<br>'+truckLine(t)};
+ function dutyRoleKey(role){
+  var r=norm(role);
+  if(r==='lanh dao phong'||r.indexOf('lanh dao phong ')===0)return 'Lãnh đạo Phòng';
+  if(r==='truc chi huy cap doi'||r.indexOf('truc chi huy cap doi ')===0)return 'Trực chỉ huy cấp Đội';
+  if(r==='truc ban')return 'Trực ban';
+  return null}
+ var basePhong=renderPhong;
+ renderPhong=function(){
+  basePhong();
+  var x=dayData($('dt').value);if(!x)return;
+  var order=['Lãnh đạo Phòng','Trực chỉ huy cấp Đội','Trực ban'],groups={'Lãnh đạo Phòng':[],'Trực chỉ huy cấp Đội':[],'Trực ban':[]};
+  x.phong.forEach(function(e){var k=dutyRoleKey(e.ro);if(k)groups[k].push(e)});
+  var h='';
+  order.forEach(function(k){if(groups[k].length)h+='<div class="grp">'+esc(k)+'</div>'+groups[k].map(person).join('')});
+  if(!h)h='<div class="muted">Không có lãnh đạo Phòng, trực chỉ huy cấp Đội hoặc trực ban trong ngày này.</div>';
+  $('phong').innerHTML=h+'<div class="muted" style="margin-top:4px">Nguồn: '+esc(x.src)+'</div>'};
+ renderPhong();
  function render(){
   two.innerHTML=KINDS.map(function(k){
    var p=near[k[0]],h='<div class="box"><h2>'+k[2]+' '+k[1]+' gần nhất</h2>';
