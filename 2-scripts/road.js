@@ -3,10 +3,12 @@
  function goi(u){var c=new AbortController();setTimeout(function(){c.abort()},10000);
   return fetch(OSRM+u,{signal:c.signal}).then(function(r){return r.json()}).then(function(j){if(j.code!=='Ok')throw 0;return j})}
  var tb=L.DomUtil.create('div','muted');tb.id='tb';$('teams').parentNode.insertBefore(tb,$('teams'));
- var veTuyen=drawRoute;
  drawRoute=function(){var t=sel,p=inc,my=tok;
-  veTuyen();
-  if(route){route.setStyle({color:'#d50000',weight:8,opacity:.9,lineCap:'round',lineJoin:'round'});route.bringToFront()}
+  if(route){map.removeLayer(route);route=null}
+  if(t&&p&&t.geo)route=L.layerGroup([
+   L.geoJSON(t.geo,{interactive:false,style:{color:'#eab308',weight:10,opacity:.95,lineCap:'round',lineJoin:'round'}}),
+   L.geoJSON(t.geo,{interactive:false,style:{color:'#d50000',weight:6,opacity:.95,lineCap:'round',lineJoin:'round'}})
+  ]).addTo(map);
   if(!t||!p||t.geo)return;
   goi('/route/v1/driving/'+t.lng+','+t.lat+';'+p.lng+','+p.lat+'?overview=full&geometries=geojson').then(function(j){
    if(my!==tok||sel!==t)return;t.geo=j.routes[0].geometry;drawRoute()}).catch(function(){if(my===tok&&sel===t)$('tb').textContent='Không tải được tuyến đường đến đội này.'})};

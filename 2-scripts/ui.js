@@ -66,7 +66,7 @@
   if(n===2&&inc&&!Object.keys(near).length)find();
   drawRoute();draw()}
  var baseRoute=drawRoute,baseSet=setInc;
- drawRoute=function(){baseRoute();if(active===2&&window.route)map.removeLayer(window.route)};
+ drawRoute=function(){baseRoute();if(active===2&&window.route){map.removeLayer(window.route);window.route=null}};
  setInc=function(lat,lng,label){baseSet(lat,lng,label);near={};token++;if(active===2)find();else render()};
  $('tab1').onclick=function(){show(1)};$('tab2').onclick=function(){show(2)};
  render();
