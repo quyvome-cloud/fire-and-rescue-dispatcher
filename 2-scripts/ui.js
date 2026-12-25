@@ -4,6 +4,7 @@
 .tabs button:not(.on){background:#e5e7eb;color:#111827}
 .sp{width:24px;height:24px;border-radius:50%;border:2px solid #fff;font:14px/20px Arial;text-align:center;box-shadow:0 1px 4px #0008}
 .warn{color:#b91c1c;font-weight:700;font-size:13px}
+.trucks{margin-top:2px}
 </style>
 <script>
 (function(){
@@ -19,6 +20,23 @@
  two.style.display='none';
 
  var active=1,token=0,near={},layer=L.layerGroup().addTo(map);
+ function truckCount(v){return v==null||v===''?'—':String(v)}
+ function truckLine(t){
+  var x=t&&t.trucks||{};
+  return '<div class="trucks muted" title="Xe chữa cháy · Xe cứu nạn cứu hộ · Xe tiếp nước">CC: '+esc(truckCount(x.fire))+' · CNCH: '+esc(truckCount(x.rescue))+' · Tiếp nước: '+esc(truckCount(x.water))+'</div>'}
+ var baseTeams=renderTeams;
+ renderTeams=function(){
+  baseTeams();
+  Array.prototype.forEach.call(document.querySelectorAll('#teams .team'),function(el){
+   var t=ranked[+el.dataset.i],box=el.querySelector('.t>div:last-child');
+   if(!t||!box||box.querySelector('.trucks'))return;
+   var addr=box.querySelector('.muted');
+   if(addr)addr.insertAdjacentHTML('afterend',truckLine(t));
+   else box.insertAdjacentHTML('afterbegin',truckLine(t))})};
+ var basePopup=popup;
+ popup=function(t){
+  var h=basePopup(t),mark='</b><br>'+esc(t.addr);
+  return h.indexOf(mark)>=0?h.replace(mark,mark+'<br>'+truckLine(t)):h+'<br>'+truckLine(t)};
  function render(){
   two.innerHTML=KINDS.map(function(k){
    var p=near[k[0]],h='<div class="box"><h2>'+k[2]+' '+k[1]+' gần nhất</h2>';

@@ -21,6 +21,20 @@ Edit 1-input/lich_truc.xlsx, then run build_map.bat again.
 1-input/luc_luong_phoi_hop.xlsx has one sheet each for police, electricity and water.
 Columns: name, address, latitude, longitude, phone. Rows marked (MẪU) are fake sample points.
 
+## Station truck counts
+
+Each team in `1-input/dispatch.json` can include an optional `trucks` object:
+
+```json
+"trucks": {"fire": null, "rescue": null, "water": null}
+```
+
+- `fire`: xe chữa cháy (CC)
+- `rescue`: xe cứu nạn cứu hộ (CNCH)
+- `water`: xe tiếp nước
+
+Leave a value `null` until a real count is available. The map shows `CC: — · CNCH: — · Tiếp nước: —` when a count is missing. This public copy does not include fleet numbers. Station records are not read from the duty or support spreadsheets.
+
 ## Run
 
 ```

@@ -79,6 +79,14 @@ def apply_schedule(html):
     data.update(duty=schedule, docxDays=len(days), docxRange=[days[0], days[-1]],
                 support=read_support(INPUT / "luc_luong_phoi_hop.xlsx"),
                 built=datetime.now().strftime("%d/%m/%Y %H:%M"))
+    # Optional fleet counts. Missing values stay empty; never invent numbers.
+    for team in data.get("teams", []):
+        trucks = team.get("trucks") if isinstance(team.get("trucks"), dict) else {}
+        team["trucks"] = {
+            "fire": trucks.get("fire"),
+            "rescue": trucks.get("rescue"),
+            "water": trucks.get("water"),
+        }
     html = replace_json(html, marker, data)
     print(f"Lịch trực: {len(days)} ngày, từ {days[0]} đến {days[-1]}")
 
