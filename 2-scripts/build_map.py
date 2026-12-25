@@ -1,10 +1,16 @@
-"""Tạo bản đồ điều động PC07 Cần Thơ sau sáp nhập.
+"""Tạo bản đồ điều động PCCC & CNCH Cần Thơ sau sáp nhập.
 
 Đọc tài nguyên trong 1-input, cập nhật ranh giới sau sáp nhập,
-bỏ các lớp không dùng, rồi ghi app vào 3-output.
+bỏ các lớp không dùng, rồi ghi app (file exe) vào 3-output.
 """
+import gzip
+import hashlib
 import json
 import re
+import subprocess
+import sys
+import tempfile
+from datetime import datetime
 from pathlib import Path
 
 import geopandas as gpd
@@ -14,7 +20,7 @@ from shapely.geometry import box
 ROOT = Path(__file__).resolve().parent.parent
 INPUT = ROOT / "1-input"
 OUTPUT = ROOT / "3-output"
-OUTPUT_FILE = OUTPUT / "pc07_map.html"
+OUTPUT_FILE = OUTPUT / "FireRescueDispatcher.exe"
 
 # Các lớp bỏ theo nhãn hiển thị. Giữ đường, sông kênh, mặt nước và xã/phường mới.
 DROP_LAYERS = (
@@ -58,6 +64,48 @@ def replace_json(html, marker, new_obj):
     start = html.find("{", i)
     _, end = json.JSONDecoder().raw_decode(html, start)
     return html[:start] + dumps(new_obj) + html[end:]
+
+
+def apply_schedule(html):
+    """Thay lịch trực trong dispatch.json bằng lịch từ 1-input/lich_truc.xlsx."""
+    from schedule import read_schedule
+    from support import read_support
+
+    schedule = read_schedule(INPUT / "lich_truc.xlsx")
+    days = sorted(schedule)
+    marker = 'var D={"teams"'
+    start = html.index(marker) + len("var D=")
+    data, _ = json.JSONDecoder().raw_decode(html, start)
+    data.update(duty=schedule, docxDays=len(days), docxRange=[days[0], days[-1]],
+                support=read_support(INPUT / "luc_luong_phoi_hop.xlsx"),
+                built=datetime.now().strftime("%d/%m/%Y %H:%M"))
+    html = replace_json(html, marker, data)
+    print(f"Lịch trực: {len(days)} ngày, từ {days[0]} đến {days[-1]}")
+
+    # Dữ liệu mẫu để tải về trong app: chỉ dùng tên, số giả.
+    a = html.index("var SAMPLE=[")
+    b = html.index("\n", a)
+    html = (html[:a] + "var SAMPLE=[{date:tdy,scope:'phong',name:'Cán bộ mẫu',rank:'',"
+            "position:'',phone:'0900000000',role:'Trực 114'}];" + html[b:])
+    return html.replace("từ lịch .docx", "từ lịch trực Excel")
+
+
+def build_exe(html):
+    """Nhúng bản đồ (nén gzip) vào launcher.c và biên dịch thành exe."""
+    OUTPUT.mkdir(exist_ok=True)
+    # Đoạn script giúp exe biết khi nào cửa sổ bản đồ đã đóng.
+    data = (html + "<script>new EventSource('/alive');</script>").encode("utf-8")
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "map.html.gz").write_bytes(gzip.compress(data, 9))
+        subprocess.run(
+            [sys.executable, "-m", "ziglang", "cc", "-target", "x86_64-windows-gnu",
+             # Đổi theo dữ liệu, để zig không dùng lại exe cũ trong bộ nhớ đệm.
+             f"-DMAP_HASH=0x{hashlib.sha256(data).hexdigest()[:16]}",
+             "-O2", "-s", str(ROOT / "2-scripts" / "launcher.c"), "-o", str(OUTPUT_FILE),
+             "-lws2_32", "-lshell32", "-luser32", "-Wl,--subsystem,windows"],
+            cwd=tmp, check=True,
+        )
+    OUTPUT_FILE.with_suffix(".pdb").unlink(missing_ok=True)
 
 
 def main():
@@ -114,6 +162,7 @@ def main():
         elif label in DROP_LAYERS:
             drop_ids.append(d["ma"])
         else:
+            d["bat"] = False
             kept.append(d)
     html = html[: html.find("[", layer_pos)] + json.dumps(kept, ensure_ascii=False) + html[layers_end:]
 
@@ -184,8 +233,20 @@ def main():
         1,
     )
 
-    OUTPUT.mkdir(exist_ok=True)
-    OUTPUT_FILE.write_text(html, encoding="utf-8")
+    # Để nền OpenStreetMap không bị che: làm mờ nhẹ vùng ngoài Cần Thơ,
+    # bỏ màu tô tỉnh. Các lớp đường, sông tắt sẵn (cách đặt ở trên).
+    for old, new in (
+        ("fillColor:'#eef0f2',fillOpacity:1}", "fillColor:'#eef0f2',fillOpacity:.25}"),
+        ("fillColor:'#cfe8c4',fillOpacity:.35}", "fillColor:'#cfe8c4',fillOpacity:0}"),
+    ):
+        if old not in html:
+            raise SystemExit(f"Không thấy kiểu lớp nền: {old}")
+        html = html.replace(old, new, 1)
+
+    html = apply_schedule(html)
+    from ui import apply_ui
+    html = apply_ui(html)
+    build_exe(html)
     print("Giữ lại:", ", ".join(d["nhan"] for d in kept))
     print(f"Xong: {OUTPUT_FILE} ({OUTPUT_FILE.stat().st_size / 1e6:.1f} MB)")
 

@@ -1,4 +1,4 @@
-﻿# PC07 map
+﻿# Fire and Rescue Dispatcher
 
 Post-merger dispatch map for the Can Tho fire and rescue teams.
 
@@ -8,13 +8,27 @@ Post-merger dispatch map for the Can Tho fire and rescue teams.
 - 2-scripts: Python that builds the map
 - 3-output: generated map
 
+## Duty schedule
+
+Edit 1-input/lich_truc.xlsx, then run build_map.bat again.
+
+- Sheet "Lịch trực": one row per shift. Keep the header names; the date column is "Ngày bắt đầu ca" (dd-mm-yyyy).
+- Several people in a cell: separate with a comma, semicolon or " - ". A title such as "- Phó Đội trưởng" stays with the name before it.
+- Sheet "Danh bạ": name and phone number. A number can also be written after the name in the schedule cell.
+
+## Support units
+
+1-input/luc_luong_phoi_hop.xlsx has one sheet each for police, electricity and water.
+Columns: name, address, latitude, longitude, phone. Rows marked (MẪU) are fake sample points.
+
 ## Run
 
-`
+```
 build_map.bat
-3-output/open_map.bat
-`
+3-output/FireRescueDispatcher.exe
+```
 
-Open the map through open_map.bat so the browser requests OpenStreetMap tiles from http://127.0.0.1:8765.
+build_map.bat needs Python with geopandas, pandas and shapely; it installs ziglang and openpyxl if missing.
+Close the map window before rebuilding. The exe serves the map on http://127.0.0.1:8765 and exits after the window is closed.
 
 Duty names and phone numbers in this public copy are placeholders.
