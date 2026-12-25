@@ -35,6 +35,19 @@ Each team in `1-input/dispatch.json` can include an optional `trucks` object:
 
 Leave a value `null` until a real count is available. The map shows `CC: — · CNCH: — · Tiếp nước: —` when a count is missing. This public copy does not include fleet numbers. Station records are not read from the duty or support spreadsheets.
 
+Each team can also include an optional `vehicles` object:
+
+```json
+"vehicles": {
+  "fire": [{"plate": null, "type": "", "brand": null}],
+  "rescue": [],
+  "water": [],
+  "other": []
+}
+```
+
+`fire`, `rescue`, `water`, and `other` are lists of vehicles. Each item can have `plate`, `type`, and `brand`. A missing or empty plate is shown as `Không BKS`. When a station has no vehicle rows, the map hides the vehicle-detail toggle. This public copy keeps those lists empty.
+
 ## Run
 
 ```

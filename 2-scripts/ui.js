@@ -7,6 +7,9 @@
 .trucks{margin-top:2px}
 .duty-more{margin-top:8px}
 .duty-more summary{font-size:13px}
+.veh-details{margin-top:4px}
+.veh-details summary{font-size:13px}
+.veh{margin:4px 0 6px;font-size:13px}
 </style>
 <script>
 (function(){
@@ -26,6 +29,25 @@
  function truckLine(t){
   var x=t&&t.trucks||{};
   return '<div class="trucks muted" title="Xe chữa cháy · Xe cứu nạn cứu hộ · Xe tiếp nước">CC: '+esc(truckCount(x.fire))+' · CNCH: '+esc(truckCount(x.rescue))+' · Tiếp nước: '+esc(truckCount(x.water))+'</div>'}
+ function vehicleList(t){
+  var src=t&&t.vehicles&&typeof t.vehicles==='object'?t.vehicles:{},keys=['fire','rescue','water','other'],out={fire:[],rescue:[],water:[],other:[]};
+  keys.forEach(function(k){out[k]=Array.isArray(src[k])?src[k].filter(function(v){return v&&typeof v==='object'}):[]});
+  return out}
+ function vehicleCount(t){var v=vehicleList(t);return v.fire.length+v.rescue.length+v.water.length+v.other.length}
+ function vehicleText(v,empty){return v==null||v===''?empty:String(v)}
+ function vehicleBlock(t){
+  var groups=[['fire','Xe chữa cháy'],['rescue','Xe cứu nạn cứu hộ'],['water','Xe tiếp nước'],['other','Xe khác']],list=vehicleList(t),n=vehicleCount(t),h;
+  if(!n)return '';
+  h='<details class="veh-details"><summary>Chi tiết phương tiện ('+n+')</summary>';
+  groups.forEach(function(g){
+   if(!list[g[0]].length)return;
+   h+='<div class="grp">'+esc(g[1])+'</div>'+list[g[0]].map(function(v){
+    return '<div class="veh"><div><b>Biển số:</b> '+esc(vehicleText(v.plate,'Không BKS'))+'</div><div><b>Loại xe:</b> '+esc(vehicleText(v.type,'—'))+'</div><div><b>Hãng:</b> '+esc(vehicleText(v.brand,'—'))+'</div></div>'}).join('')});
+  return h+'</details>'}
+ function fleetBlock(t){return truckLine(t)+vehicleBlock(t)}
+ function bindVehicleDetails(root){
+  Array.prototype.forEach.call((root||document).querySelectorAll('details.veh-details'),function(el){
+   el.onclick=function(ev){ev.stopPropagation()}})}
  var baseTeams=renderTeams;
  renderTeams=function(){
   baseTeams();
@@ -33,12 +55,15 @@
    var t=ranked[+el.dataset.i],box=el.querySelector('.t>div:last-child');
    if(!t||!box||box.querySelector('.trucks'))return;
    var addr=box.querySelector('.muted');
-   if(addr)addr.insertAdjacentHTML('afterend',truckLine(t));
-   else box.insertAdjacentHTML('afterbegin',truckLine(t))})};
+   if(addr)addr.insertAdjacentHTML('afterend',fleetBlock(t));
+   else box.insertAdjacentHTML('afterbegin',fleetBlock(t))});
+  bindVehicleDetails(document.getElementById('teams'))};
  var basePopup=popup;
  popup=function(t){
-  var h=basePopup(t),mark='</b><br>'+esc(t.addr);
-  return h.indexOf(mark)>=0?h.replace(mark,mark+'<br>'+truckLine(t)):h+'<br>'+truckLine(t)};
+  var h=basePopup(t),mark='</b><br>'+esc(t.addr),block=fleetBlock(t);
+  h=h.indexOf(mark)>=0?h.replace(mark,mark+'<br>'+block):h+'<br>'+block;
+  setTimeout(function(){bindVehicleDetails(document)},0);
+  return h};
  function dutyRoleKey(role){
   var r=norm(role);
   if(r==='lanh dao phong'||r.indexOf('lanh dao phong ')===0)return 'Lãnh đạo Phòng';
@@ -73,7 +98,7 @@
    if(!p)return h+'<div class="muted">Chưa có dữ liệu.</div></div>';
    if(/\(MẪU\)/.test(p.name))h+='<div class="warn">Dữ liệu mẫu, không dùng để điều động.</div>';
    h+='<div class="lbl">'+esc(p.name)+'</div><div class="muted">'+esc(p.addr)+'</div><div>'+tel(p.ph)+'</div>';
-   h+='<div>'+(p.rd!=null?'Lái xe: <span class="km">'+p.rd.toFixed(1)+' km</span> · <span class="eta">~'+p.eta+' phút</span>'
+   h+='<div>'+(p.rd!=null?'Lái xe: <span class="km">'+p.rd.toFixed(1)+' km</span> · <span class="eta">~'+fmtEta(p.eta)+'</span>'
       :'<span class="muted">'+(p.tried?'Chưa tính được đường đi; điểm này được ước tính theo vị trí.':'đang tính đường đi…')+'</span>')+'</div>';
    return h+'</div>'}).join('')}
  function draw(){
@@ -84,7 +109,7 @@
     L.geoJSON(p.geo,{interactive:false,style:{color:'#eab308',weight:10,opacity:.95,lineCap:'round',lineJoin:'round'}}).addTo(layer);
     L.geoJSON(p.geo,{interactive:false,style:{color:k[3],weight:6,opacity:.95,lineCap:'round',lineJoin:'round'}}).addTo(layer)}
    L.marker([p.lat,p.lng],{zIndexOffset:900,icon:L.divIcon({className:'',html:'<div class="sp" style="background:'+k[3]+'">'+k[2]+'</div>',iconSize:[24,24],iconAnchor:[12,12]})})
-    .bindPopup('<b>'+esc(p.name)+'</b><br>'+esc(p.addr)+'<br>'+tel(p.ph)).addTo(layer)})}
+    .bindPopup('<b>'+esc(p.name)+'</b><br>'+esc(p.addr)+'<br>'+tel(p.ph)+(p.rd!=null?'<br>Lái xe: '+p.rd.toFixed(1)+' km, ~'+fmtEta(p.eta):'')).addTo(layer)})}
  function get(u){
   var c=new AbortController();setTimeout(function(){c.abort()},10000);
   return fetch('https://router.project-osrm.org'+u,{signal:c.signal}).then(function(r){return r.json()}).then(function(j){if(j.code!=='Ok')throw 0;return j})}
@@ -98,7 +123,7 @@
    near[k[0]]=c[0];
    var xy=c.map(function(p){return p.lng+','+p.lat}).concat(inc.lng+','+inc.lat).join(';');
    get('/table/v1/driving/'+xy+'?destinations='+c.length+'&annotations=duration,distance').then(function(j){
-    c.forEach(function(p,i){var s=j.durations[i][0],m=j.distances[i][0];if(s!=null&&m!=null){p.rd=m/1000;p.eta=Math.round(s/60)}});
+    c.forEach(function(p,i){var s=j.durations[i][0],m=j.distances[i][0];if(s!=null&&m!=null){p.rd=m/1000;p.eta=Math.round(s)}});
     var p=c.filter(function(p){return p.rd!=null}).sort(function(a,b){return a.rd-b.rd})[0]||c[0];
     p.tried=true;if(my!==token)return;near[k[0]]=p;render();draw();
     if(k[0]!=='police')return;

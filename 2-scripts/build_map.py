@@ -87,6 +87,24 @@ def apply_schedule(html):
             "rescue": trucks.get("rescue"),
             "water": trucks.get("water"),
         }
+        # Optional vehicle rows. Keep empty unless dispatch.json already has entries.
+        raw_vehicles = team.get("vehicles") if isinstance(team.get("vehicles"), dict) else {}
+        vehicles = {}
+        for key in ("fire", "rescue", "water", "other"):
+            rows = raw_vehicles.get(key) if isinstance(raw_vehicles.get(key), list) else []
+            cleaned = []
+            for row in rows:
+                if not isinstance(row, dict):
+                    continue
+                plate = row.get("plate")
+                brand = row.get("brand")
+                cleaned.append({
+                    "plate": None if plate in (None, "") else str(plate),
+                    "type": "" if row.get("type") in (None, "") else str(row.get("type")),
+                    "brand": None if brand in (None, "") else str(brand),
+                })
+            vehicles[key] = cleaned
+        team["vehicles"] = vehicles
     html = replace_json(html, marker, data)
     print(f"Lịch trực: {len(days)} ngày, từ {days[0]} đến {days[-1]}")
 
