@@ -7,13 +7,14 @@
 </style>
 <script>
 (function(){
- var KINDS=[['police','Công an địa phương','👮','#15803d'],['power','Điện lực','⚡','#ca8a04'],['water','Cấp nước','💧','#0369a1']];
+ var KINDS=[['police','Công an địa phương','👮','#2563eb'],['power','Điện lực','⚡','#ca8a04'],['water','Cấp nước','💧','#0369a1']];
  var side=$('side'),incidentBox=$('q').closest('.box');
  var tabs=document.createElement('div'),one=document.createElement('div'),two=document.createElement('div');
  tabs.className='tabs';
  tabs.innerHTML='<button id="tab1" class="on">🚒 Trạm gần nhất</button><button id="tab2">🤝 Lực lượng phối hợp</button>';
  Array.prototype.slice.call(side.children).forEach(function(el){if(el!==incidentBox)one.appendChild(el)});
- var list=one.querySelector('#teams').closest('.box');one.insertBefore(list,one.firstChild);
+ var dutyBox=one.querySelector('#dt').closest('.box'),list=one.querySelector('#teams').closest('.box');
+ one.insertBefore(dutyBox,one.firstChild);one.insertBefore(list,dutyBox.nextSibling);
  side.appendChild(tabs);side.appendChild(one);side.appendChild(two);
  two.style.display='none';
 
@@ -32,7 +33,9 @@
   layer.clearLayers();
   if(active!==2||!inc)return;
   KINDS.forEach(function(k){var p=near[k[0]];if(!p)return;
-   if(p.geo)L.geoJSON(p.geo,{interactive:false,style:{color:k[3],weight:4,opacity:.85}}).addTo(layer);
+   if(k[0]==='police'&&p.geo){
+    L.geoJSON(p.geo,{interactive:false,style:{color:'#eab308',weight:10,opacity:.95,lineCap:'round',lineJoin:'round'}}).addTo(layer);
+    L.geoJSON(p.geo,{interactive:false,style:{color:k[3],weight:6,opacity:.95,lineCap:'round',lineJoin:'round'}}).addTo(layer)}
    L.marker([p.lat,p.lng],{zIndexOffset:900,icon:L.divIcon({className:'',html:'<div class="sp" style="background:'+k[3]+'">'+k[2]+'</div>',iconSize:[24,24],iconAnchor:[12,12]})})
     .bindPopup('<b>'+esc(p.name)+'</b><br>'+esc(p.addr)+'<br>'+tel(p.ph)).addTo(layer)})}
  function get(u){
@@ -51,6 +54,7 @@
     c.forEach(function(p,i){var s=j.durations[i][0],m=j.distances[i][0];if(s!=null&&m!=null){p.rd=m/1000;p.eta=Math.round(s/60)}});
     var p=c.filter(function(p){return p.rd!=null}).sort(function(a,b){return a.rd-b.rd})[0]||c[0];
     p.tried=true;if(my!==token)return;near[k[0]]=p;render();draw();
+    if(k[0]!=='police')return;
     return get('/route/v1/driving/'+p.lng+','+p.lat+';'+inc.lng+','+inc.lat+'?overview=full&geometries=geojson').then(function(r){
      if(my!==token)return;p.geo=r.routes[0].geometry;draw()})
    }).catch(function(){c[0].tried=true;if(my===token){render();draw()}})});
