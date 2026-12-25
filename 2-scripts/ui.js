@@ -5,6 +5,8 @@
 .sp{width:24px;height:24px;border-radius:50%;border:2px solid #fff;font:14px/20px Arial;text-align:center;box-shadow:0 1px 4px #0008}
 .warn{color:#b91c1c;font-weight:700;font-size:13px}
 .trucks{margin-top:2px}
+.duty-more{margin-top:8px}
+.duty-more summary{font-size:13px}
 </style>
 <script>
 (function(){
@@ -47,11 +49,21 @@
  renderPhong=function(){
   basePhong();
   var x=dayData($('dt').value);if(!x)return;
-  var order=['Lãnh đạo Phòng','Trực chỉ huy cấp Đội','Trực ban'],groups={'Lãnh đạo Phòng':[],'Trực chỉ huy cấp Đội':[],'Trực ban':[]};
-  x.phong.forEach(function(e){var k=dutyRoleKey(e.ro);if(k)groups[k].push(e)});
+  var order=['Lãnh đạo Phòng','Trực chỉ huy cấp Đội','Trực ban'],groups={'Lãnh đạo Phòng':[],'Trực chỉ huy cấp Đội':[],'Trực ban':[]},extra=[],extraOrder=[];
+  x.phong.forEach(function(e){
+   var k=dutyRoleKey(e.ro);
+   if(k){groups[k].push(e);return}
+   var role=e.ro||'Khác';
+   if(extraOrder.indexOf(role)<0)extraOrder.push(role);
+   extra.push(e)});
   var h='';
   order.forEach(function(k){if(groups[k].length)h+='<div class="grp">'+esc(k)+'</div>'+groups[k].map(person).join('')});
   if(!h)h='<div class="muted">Không có lãnh đạo Phòng, trực chỉ huy cấp Đội hoặc trực ban trong ngày này.</div>';
+  if(extra.length){
+   h+='<details class="duty-more"><summary>Xem thêm đơn vị khác ('+extra.length+')</summary>';
+   extraOrder.forEach(function(role){
+    h+='<div class="grp">'+esc(role)+'</div>'+extra.filter(function(e){return (e.ro||'Khác')===role}).map(person).join('')});
+   h+='</details>'}
   $('phong').innerHTML=h+'<div class="muted" style="margin-top:4px">Nguồn: '+esc(x.src)+'</div>'};
  renderPhong();
  function render(){
