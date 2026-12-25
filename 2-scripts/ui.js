@@ -10,15 +10,52 @@
 .veh-details{margin-top:4px}
 .veh-details summary{font-size:13px}
 .veh{margin:4px 0 6px;font-size:13px}
+.theme-toggle{display:block;width:100%;margin:0 0 8px;background:#111827}
+html.dark,html.dark body{background:#0b0f14;color:#e5e7eb}
+html.dark header{background:#7f1d1d}
+html.dark #side{background:#0b0f14;border-left-color:#ef4444}
+html.dark #map{background:#111827}
+html.dark .box,html.dark .team{background:#151b23;border-color:#334155;color:#e5e7eb}
+html.dark .team.sel{border-color:#f87171;box-shadow:0 0 0 2px #7f1d1d}
+html.dark .box h2,html.dark .grp{color:#fca5a5}
+html.dark .muted,html.dark .team .muted{color:#cbd5e1}
+html.dark .lbl,html.dark .p,html.dark .veh{color:#e5e7eb}
+html.dark input[type=text],html.dark input[type=date],html.dark textarea{background:#0f172a;color:#e5e7eb;border-color:#475569}
+html.dark button.lite,html.dark .tabs button:not(.on){background:#1f2937;color:#e5e7eb}
+html.dark button.alt{background:#334155}
+html.dark a.tel{color:#93c5fd}
+html.dark .eta{color:#fca5a5}
+html.dark details summary{color:#e5e7eb}
+html.dark .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.82) contrast(.92)}
+html.dark .leaflet-popup-content-wrapper,html.dark .leaflet-popup-tip{background:#151b23;color:#e5e7eb}
+html.dark .leaflet-popup-content{color:#e5e7eb}
+html.dark .leaflet-container a.leaflet-popup-close-button{color:#e5e7eb}
+html.dark .leaflet-control-zoom a,html.dark .leaflet-control-layers{background:#151b23;color:#e5e7eb;border-color:#334155}
+html.dark .leaflet-control-attribution{background:rgba(15,23,42,.85);color:#cbd5e1}
+html.dark .leaflet-control-attribution a{color:#93c5fd}
+html.dark .theme-toggle{background:#e5e7eb;color:#111827}
 </style>
 <script>
 (function(){
  var KINDS=[['police','Công an địa phương','👮','#2563eb'],['power','Điện lực','⚡','#ca8a04'],['water','Cấp nước','💧','#0369a1']];
  var side=$('side'),incidentBox=$('q').closest('.box');
+ function readTheme(){try{return localStorage.getItem('frd-theme')==='light'?'light':'dark'}catch(e){return 'dark'}}
+ function applyTheme(theme){
+  var dark=theme!=='light';
+  document.documentElement.classList.toggle('dark',dark);
+  themeBtn.textContent=dark?'🌙 Tối':'☀️ Sáng';
+  themeBtn.setAttribute('aria-label',dark?'Chuyển sang giao diện sáng':'Chuyển sang giao diện tối');
+  try{localStorage.setItem('frd-theme',dark?'dark':'light')}catch(e){}}
+ var themeBtn=document.createElement('button');
+ themeBtn.id='themeToggle';themeBtn.type='button';themeBtn.className='theme-toggle';
+ side.insertBefore(themeBtn,side.firstChild);
+ applyTheme(readTheme());
+ themeBtn.onclick=function(){applyTheme(document.documentElement.classList.contains('dark')?'light':'dark')};
  var tabs=document.createElement('div'),one=document.createElement('div'),two=document.createElement('div');
  tabs.className='tabs';
  tabs.innerHTML='<button id="tab1" class="on">🚒 Trạm gần nhất</button><button id="tab2">🤝 Lực lượng phối hợp</button>';
- Array.prototype.slice.call(side.children).forEach(function(el){if(el!==incidentBox)one.appendChild(el)});
+ Array.prototype.slice.call(side.children).forEach(function(el){if(el!==incidentBox&&el!==themeBtn)one.appendChild(el)});
+ side.insertBefore(themeBtn,side.firstChild);
  var dutyBox=one.querySelector('#dt').closest('.box'),list=one.querySelector('#teams').closest('.box');
  one.insertBefore(dutyBox,one.firstChild);one.insertBefore(list,dutyBox.nextSibling);
  side.appendChild(tabs);side.appendChild(one);side.appendChild(two);
