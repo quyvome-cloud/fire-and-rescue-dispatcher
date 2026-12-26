@@ -1,3 +1,17 @@
 __pycache__/
 *.pyc
 .env
+
+# Private PC07 runtime inputs & outputs (NEVER commit to public repo)
+1-input/account.txt
+1-input/station_vehicles_full.json
+1-input/pc07_roster.json
+1-input/weekly_schedule_*.xlsx
+3-output/duty_schedule.json
+3-output/actual_duty.xlsx
+3-output/daily_entry_data.xlsx
+3-output/dispatcher_schedule/
+3-output/reports/
+3-output/*.tmp
+__pycache__/
+*.pyc

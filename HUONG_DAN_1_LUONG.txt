@@ -1,0 +1,23 @@
+HUONG DAN SU DUNG 1 LUONG DUY NHAT (FIRE & RESCUE DISPATCHER + PC07)
+
+1. CHUAN BI FILE RIENG TU (chi dat tren may Windows, da duoc .gitignore de khong bao gio day len GitHub):
+   - 1-input\account.txt                  : tai khoan dang nhap qtud.csdlcbcs.vn
+   - 1-input\weekly_schedule_YYYY.MM.DD.xlsx : lich truc tuan
+   - 1-input\station_vehicles_full.json   : bang xe that cua 21 doi (de dien vao PC10/Mau 08)
+   - 1-input\pc07_roster.json             : danh sach lanh dao/chi huy (tuy chon, de ghi chuc danh trong Bao ngan gon)
+
+2. 3 FILE SU DUNG HANG NGAY:
+   - setup_daily_task.bat (chay 1 lan)
+     Dang ky Windows Task Scheduler tu dong chay moi sang luc 07:15 (hoac: setup_daily_task.bat 07:30):
+     tu nhap lich len he thong -> cao thuc te truc -> xuat bao cao ngay -> tu ghi 3-output\duty_schedule.json.
+     (De go lich: chay remove_daily_task.bat. De chay tay bat ky luc nao: chay run_daily.bat.)
+
+   - 3-output\FireRescueDispatcher.exe (mo dung hang ngay)
+     Tu dong nap 3-output\duty_schedule.json moi nhat ngay khi mo app (khong can chon file tay).
+     Goc tren ben phai co nut "Lich truc X/21" de xem nhanh doi nao da nhap (✓) / chua nhap (✗).
+     Khi co su co, bam "Xuat JSON dieu dong" o cuoi thanh ben phai.
+
+   - tao_bao_cao_tu_dispatcher.bat (bam 1 cai sau khi xuat JSON)
+     Tu lay file dispatch_incident_*.json moi nhat trong Downloads (hoac keo-tha file vao),
+     xuat cung luc PC10 (.docx), Mau 08 (.docx), Bao cao ngay (.xlsx/.json) va Bao ngan gon (.txt)
+     ra thu muc Desktop\Bao cao ngay dd.mm.yyyy\.
