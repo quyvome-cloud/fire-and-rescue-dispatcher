@@ -79,6 +79,32 @@ def apply_schedule(html):
     data.update(duty=schedule, docxDays=len(days), docxRange=[days[0], days[-1]],
                 support=read_support(INPUT / "luc_luong_phoi_hop.xlsx"),
                 built=datetime.now().strftime("%d/%m/%Y %H:%M"))
+    # Optional fleet counts. Missing values stay empty; never invent numbers.
+    for team in data.get("teams", []):
+        trucks = team.get("trucks") if isinstance(team.get("trucks"), dict) else {}
+        team["trucks"] = {
+            "fire": trucks.get("fire"),
+            "rescue": trucks.get("rescue"),
+            "water": trucks.get("water"),
+        }
+        # Optional vehicle rows. Keep empty unless dispatch.json already has entries.
+        raw_vehicles = team.get("vehicles") if isinstance(team.get("vehicles"), dict) else {}
+        vehicles = {}
+        for key in ("fire", "rescue", "water", "other"):
+            rows = raw_vehicles.get(key) if isinstance(raw_vehicles.get(key), list) else []
+            cleaned = []
+            for row in rows:
+                if not isinstance(row, dict):
+                    continue
+                plate = row.get("plate")
+                brand = row.get("brand")
+                cleaned.append({
+                    "plate": None if plate in (None, "") else str(plate),
+                    "type": "" if row.get("type") in (None, "") else str(row.get("type")),
+                    "brand": None if brand in (None, "") else str(brand),
+                })
+            vehicles[key] = cleaned
+        team["vehicles"] = vehicles
     html = replace_json(html, marker, data)
     print(f"Lịch trực: {len(days)} ngày, từ {days[0]} đến {days[-1]}")
 
