@@ -36,5 +36,7 @@ def apply_ui(html):
     html = between(html, " // ---- Hai cách so sánh", "})();\n</script>", road)
 
     script = (Path(__file__).with_name("ui.js")).read_text(encoding="utf-8")
+    # Nút "Xuất JSON điều động": ảnh chụp dữ liệu điều động để chương trình khác đọc.
+    script += "\n" + (Path(__file__).with_name("export.js")).read_text(encoding="utf-8")
     i = html.rindex("</body>")
     return html[:i] + script + html[i:]

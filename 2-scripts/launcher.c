@@ -39,6 +39,33 @@ static void reply(SOCKET s, const char *status, const char *type,
     send_all(s, body, n);
 }
 
+/* ---- duty_schedule.json cạnh file exe: GET /schedule.json ---- */
+static char *read_sidecar(long *out_n) {
+    char path[MAX_PATH * 2];
+    DWORD n = GetModuleFileNameA(NULL, path, (DWORD)sizeof path);
+    if (n == 0 || n >= sizeof path) {
+        if (!GetCurrentDirectoryA((DWORD)sizeof path - 20, path)) return NULL;
+        strncat(path, "\\", sizeof path - strlen(path) - 1);
+    } else {
+        char *slash = strrchr(path, '\\');
+        if (slash) slash[1] = 0; else path[0] = 0;
+    }
+    strncat(path, "duty_schedule.json", sizeof path - strlen(path) - 1);
+    FILE *f = fopen(path, "rb");
+    if (!f) return NULL;
+    fseek(f, 0, SEEK_END);
+    long size = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    if (size < 0 || size > 32L * 1024 * 1024) { fclose(f); return NULL; }
+    char *buf = (char *)malloc((size_t)size + 1);
+    if (!buf) { fclose(f); return NULL; }
+    size_t got = fread(buf, 1, (size_t)size, f);
+    fclose(f);
+    buf[got] = 0;
+    *out_n = (long)got;
+    return buf;
+}
+
 static DWORD WINAPI handle(LPVOID arg) {
     SOCKET s = (SOCKET)arg;
     char req[8192];
@@ -63,6 +90,16 @@ static DWORD WINAPI handle(LPVOID arg) {
         while (recv(s, req, sizeof req, 0) > 0) {}   // chờ đến khi đóng trang
         last_seen = GetTickCount64();
         InterlockedDecrement(&viewers);
+    } else if (!strncmp(req, "GET /schedule.json", 18) &&
+               (req[18] == ' ' || req[18] == '?')) {
+        long n = 0;
+        char *body = read_sidecar(&n);
+        if (body) {
+            reply(s, "200 OK", "application/json; charset=utf-8", "", body, n);
+            free(body);
+        } else {
+            reply(s, "404 Not Found", "text/plain", "", "", 0);
+        }
     } else if (!strncmp(req, "GET / ", 6)) {
         reply(s, "200 OK", "text/html; charset=utf-8", "Content-Encoding: gzip\r\n",
               gz_start, (long)(gz_end - gz_start));
